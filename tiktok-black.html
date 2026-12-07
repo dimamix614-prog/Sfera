@@ -2,103 +2,121 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<link rel="manifest" href="/manifest.json">
-<link rel="icon" href="/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/icon.svg">
-<meta name="apple-mobile-web-app-capable" content="yes">
 <title>TikTok Black</title>
 <style>
-  :root { --bg:#000; --surface:#141414; --surface2:#1c1c1c; --line:#2a2a2a; --text:#fff; --muted:#9a9a9a; --red:#fe2c55; --blue:#25f4ee; --r:22px; }
+  :root { --bg:#000; --surface:#121212; --surface2:#1b1b1b; --line:#262626; --text:#fff; --muted:#8e8e93; --red:#fe2c55; --blue:#25f4ee; --r:24px; --r-sm:16px; }
   * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
-  html, body { height:100%; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; overflow:hidden; }
-  button { font:inherit; color:inherit; background:none; border:0; cursor:pointer; transition:transform .15s ease, opacity .2s, background .2s; }
-  button:active { transform:scale(.93); }
+  html, body { height:100%; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; overflow:hidden; }
+  button, input, textarea { font:inherit; color:inherit; }
+  html, body { touch-action:pan-y; overscroll-behavior:none; }
+  button, input, textarea, .feed, .page, .slide { touch-action:manipulation; }
+  button { background:none; border:0; cursor:pointer; transition:transform .15s ease, opacity .2s, background .2s; }
+  button:active { transform:scale(.92); }
   button:disabled { opacity:.35; cursor:default; transform:none; }
-  input, textarea { width:100%; background:var(--surface); border:1px solid var(--line); color:var(--text); padding:15px 18px; border-radius:var(--r); font:inherit; font-size:16px; margin-bottom:12px; transition:border-color .2s, box-shadow .2s; }
+  input, textarea { width:100%; background:var(--surface); border:1px solid var(--line); padding:15px 18px; border-radius:var(--r-sm); font-size:16px; margin-bottom:12px; transition:border-color .2s, box-shadow .2s; }
   input:focus, textarea:focus { outline:none; border-color:var(--blue); box-shadow:0 0 0 4px rgba(37,244,238,.12); }
   input[type=checkbox] { width:22px; height:22px; margin:0; padding:0; accent-color:var(--red); flex-shrink:0; }
   input[type=file] { padding:14px; }
-  .btn { background:var(--red); color:#fff; padding:16px 20px; border-radius:999px; font-weight:700; font-size:16px; width:100%; box-shadow:0 8px 24px rgba(254,44,85,.25); }
+  textarea { resize:none; }
+  .btn { display:flex; align-items:center; justify-content:center; background:var(--red); color:#fff; padding:16px 20px; border-radius:999px; font-weight:700; font-size:16px; width:100%; box-shadow:0 10px 26px rgba(254,44,85,.28); }
   .btn.ghost { background:var(--surface2); box-shadow:none; }
-  .btn.small { width:auto; padding:10px 18px; font-size:14px; box-shadow:none; }
-  .error { color:var(--red); font-size:14px; min-height:20px; margin:4px 4px 10px; }
+  .btn.sm { width:auto; padding:10px 18px; font-size:14px; box-shadow:none; }
+  .error { color:var(--red); font-size:14px; min-height:20px; margin:2px 6px 10px; }
   .muted { color:var(--muted); }
+  .link { color:var(--blue); cursor:pointer; }
   .logo { font-family:"Arial Black","Helvetica Neue",Arial,sans-serif; font-weight:900; font-size:26px; letter-spacing:3px; text-align:center; text-transform:uppercase; color:#fff; }
-  .mark { width:96px; height:96px; border-radius:30px; margin:0 auto 18px; background:#000; border:1px solid #222; display:flex; align-items:center; justify-content:center; box-shadow:0 0 40px rgba(37,244,238,.18), 0 0 40px rgba(254,44,85,.18); }
+  .mark { width:96px; height:96px; border-radius:32px; margin:0 auto 18px; background:#000; border:1px solid #1e1e1e; display:flex; align-items:center; justify-content:center; box-shadow:0 0 44px rgba(37,244,238,.16), 0 0 44px rgba(254,44,85,.16); }
   .mark svg { width:54px; height:54px; }
+  .ico { width:44px; height:44px; border-radius:50%; background:var(--surface2); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .ico svg { width:22px; height:22px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 
   .screen { position:fixed; inset:0; display:none; }
   .screen.active { display:flex; flex-direction:column; animation:rise .5s cubic-bezier(.2,.8,.2,1); }
-  @keyframes rise { from { opacity:0; transform:translateY(16px) scale(.99); } to { opacity:1; transform:none; } }
+  @keyframes rise { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:none; } }
   .center { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:28px; overflow:auto; }
   .fadein { animation:rise .8s ease both; }
-  .fadein.d1 { animation-delay:.15s; } .fadein.d2 { animation-delay:.3s; }
-  .foot { padding:16px 24px calc(24px + env(safe-area-inset-bottom)); }
+  .d1 { animation-delay:.15s; } .d2 { animation-delay:.3s; }
+  .foot { padding:16px 22px calc(22px + env(safe-area-inset-bottom)); }
   .wrap { width:100%; max-width:420px; margin:0 auto; }
 
-  .terms-card { background:var(--surface); border-radius:28px; padding:22px; max-height:58vh; overflow:auto; border:1px solid var(--line); }
-  .terms-card h3 { font-size:18px; margin-bottom:12px; letter-spacing:.5px; }
+  .terms-card { background:var(--surface); border-radius:28px; padding:22px; max-height:56vh; overflow:auto; border:1px solid var(--line); }
+  .terms-card h3 { font-size:18px; margin-bottom:12px; }
   .terms-card ol { padding-left:20px; color:#d4d4d4; font-size:14px; line-height:1.6; }
   .terms-card li { margin-bottom:6px; }
   .check { display:flex; gap:12px; align-items:flex-start; margin:18px 4px 6px; font-size:14px; line-height:1.5; }
-  .link { color:var(--blue); cursor:pointer; text-decoration:none; }
 
   .steps { display:flex; gap:6px; justify-content:center; margin-bottom:26px; }
   .steps i { width:28px; height:5px; border-radius:5px; background:var(--line); transition:background .3s; }
   .steps i.on { background:var(--red); }
   .stepLabel { font-size:22px; font-weight:800; margin-bottom:18px; text-align:center; }
   .auth-row { display:flex; gap:10px; margin-top:6px; }
-  .auth-row .btn { flex:1; height:56px; padding:0; margin:0; display:flex; align-items:center; justify-content:center; }
+  .auth-row .btn { flex:1; height:56px; padding:0; margin:0; }
   #backBtn { flex:0 0 110px; }
-  .switch { text-align:center; margin-top:20px; color:var(--muted); }
+  .switch { text-align:center; margin-top:18px; color:var(--muted); font-size:15px; }
 
-  .tabs { position:fixed; top:0; left:0; right:0; z-index:5; display:flex; justify-content:center; gap:22px; padding:18px 16px; background:linear-gradient(#000d,transparent); }
-  .tabs span { color:var(--muted); font-weight:700; cursor:pointer; padding-bottom:4px; font-size:16px; transition:color .2s; }
-  .tabs span.on { color:#fff; border-bottom:3px solid #fff; border-radius:3px; }
-  .feed { height:100%; overflow-y:scroll; scroll-snap-type:y mandatory; scrollbar-width:none; }
+  /* top bar of the feed */
+  .topbar-home { position:fixed; top:0; left:0; right:0; z-index:5; display:flex; align-items:center; justify-content:space-between; padding:14px 16px; max-width:480px; margin:0 auto; background:linear-gradient(#000e,transparent); }
+  .tabs { display:flex; gap:22px; margin:0 auto; }
+  .tabs span { color:rgba(255,255,255,.6); font-weight:700; font-size:16px; cursor:pointer; padding:6px 0; position:relative; transition:color .2s; }
+  .tabs span.on { color:#fff; }
+  .tabs span.on::after { content:""; position:absolute; left:50%; bottom:-2px; transform:translateX(-50%); width:22px; height:3px; border-radius:3px; background:#fff; }
+
+  .feed { height:100%; overflow-y:scroll; scroll-snap-type:y mandatory; scrollbar-width:none; max-width:480px; margin:0 auto; background:#000; }
   .feed::-webkit-scrollbar { display:none; }
   .slide { height:100%; scroll-snap-align:start; position:relative; display:flex; align-items:center; justify-content:center; background:#000; overflow:hidden; }
   .slide video { width:100%; height:100%; object-fit:cover; }
-  .meta { position:absolute; left:16px; right:96px; bottom:92px; text-shadow:0 1px 4px #000; }
-  .meta .who { font-weight:800; font-size:16px; cursor:pointer; display:inline-block; margin-bottom:6px; }
-  .meta p { font-size:15px; line-height:1.4; }
-  .actions { position:absolute; right:12px; bottom:92px; display:flex; flex-direction:column; gap:16px; align-items:center; }
-  .actions button { display:flex; flex-direction:column; align-items:center; gap:4px; font-size:13px; font-weight:700; text-shadow:0 1px 4px #000; }
-  .actions .ic { width:52px; height:52px; border-radius:50%; background:rgba(40,40,40,.7); backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center; font-size:24px; }
-  .actions .liked .ic { animation:pop .4s ease; background:rgba(254,44,85,.25); }
+  .slide .shade { position:absolute; inset:auto 0 0 0; height:45%; background:linear-gradient(transparent,#000c); pointer-events:none; }
+  .meta { position:absolute; left:16px; right:88px; bottom:100px; text-shadow:0 1px 4px #000; }
+  .meta .who { font-weight:800; font-size:17px; cursor:pointer; display:inline-block; margin-bottom:8px; }
+  .meta p { font-size:15px; line-height:1.45; }
+  .meta .tag { color:var(--blue); font-weight:700; cursor:pointer; }
+  .meta .views { font-size:13px; color:#ddd; margin-top:6px; }
+  .actions { position:absolute; right:10px; bottom:100px; display:flex; flex-direction:column; gap:14px; align-items:center; }
+  .actions button { display:flex; flex-direction:column; align-items:center; gap:4px; font-size:13px; font-weight:700; text-shadow:0 1px 4px #000; color:#fff; }
+  .actions .ic { width:52px; height:52px; border-radius:50%; background:rgba(30,30,30,.55); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); display:flex; align-items:center; justify-content:center; }
+  .actions .ic svg { width:26px; height:26px; stroke:currentColor; fill:none; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+  .actions .on .ic svg { fill:var(--red); stroke:var(--red); animation:pop .4s ease; }
+  .actions .on.save .ic svg { fill:#fff; stroke:#fff; animation:pop .4s ease; }
+  .actions .follow .ic { background:var(--red); font-weight:800; font-size:22px; }
+  .actions .follow .ic svg { display:none; }
   @keyframes pop { 50% { transform:scale(1.25); } }
   .empty { height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; color:var(--muted); text-align:center; padding:24px; }
 
-  .sheet { position:fixed; left:0; right:0; bottom:0; max-height:64%; background:var(--surface); border-radius:28px 28px 0 0; transform:translateY(105%); transition:transform .35s cubic-bezier(.2,.8,.2,1); z-index:20; display:flex; flex-direction:column; max-width:480px; margin:0 auto; }
+  /* bottom navigation */
+  .nav { position:fixed; bottom:0; left:0; right:0; z-index:8; display:flex; justify-content:space-around; align-items:center; background:#000; border-top:1px solid #161616; padding:6px 6px calc(6px + env(safe-area-inset-bottom)); max-width:480px; margin:0 auto; }
+  .nav button { color:#8a8a8a; display:flex; flex-direction:column; align-items:center; gap:3px; min-width:62px; font-size:11px; font-weight:600; position:relative; }
+  .nav button svg { width:26px; height:26px; stroke:currentColor; fill:none; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+  .nav button.on { color:#fff; }
+  .nav .dot { position:absolute; top:-2px; right:14px; width:9px; height:9px; border-radius:50%; background:var(--red); border:2px solid #000; }
+  .nav .plus { position:relative; width:52px; height:36px; border-radius:12px; background:#1b1b1b; display:flex; align-items:center; justify-content:center; box-shadow:-4px 0 0 var(--blue), 4px 0 0 var(--red); }
+  .nav .plus svg { stroke:#fff; stroke-width:2.4; width:22px; height:22px; fill:none; stroke-linecap:round; }
+
+  /* sheets */
+  .sheet { position:fixed; left:0; right:0; bottom:0; max-height:66%; background:var(--surface); border-radius:28px 28px 0 0; transform:translateY(105%); transition:transform .35s cubic-bezier(.2,.8,.2,1); z-index:20; display:flex; flex-direction:column; max-width:480px; margin:0 auto; }
   .sheet.open { transform:none; }
-  .sheet header { display:flex; justify-content:space-between; align-items:center; padding:18px 20px; border-bottom:1px solid var(--line); font-weight:700; }
-  .sheet .list { flex:1; overflow:auto; padding:6px 20px; }
-  .comment { padding:12px 0; border-bottom:1px solid #1f1f1f; font-size:14px; line-height:1.4; }
+  .sheet header { display:flex; justify-content:space-between; align-items:center; padding:16px 18px; border-bottom:1px solid var(--line); font-weight:700; }
+  .sheet .list { flex:1; overflow:auto; padding:4px 20px; }
+  .comment { display:flex; gap:12px; padding:14px 0; border-bottom:1px solid #1f1f1f; font-size:14px; line-height:1.45; }
+  .comment .body { flex:1; }
   .comment b { color:var(--blue); }
-  .sheet form { padding:12px 16px 18px; display:flex; gap:10px; border-top:1px solid var(--line); align-items:flex-end; }
-  .sheet form textarea { margin:0; resize:none; height:48px; border-radius:24px; padding:12px 16px; }
-  .sheet form button { background:var(--red); color:#fff; padding:0 18px; height:48px; border-radius:999px; font-weight:700; }
-  .iconbtn { width:44px; height:44px; border-radius:50%; background:var(--surface2); display:flex; align-items:center; justify-content:center; font-size:18px; }
+  .comment small { display:block; color:var(--muted); font-size:12px; margin-top:4px; }
+  .comment .del { color:var(--muted); font-size:12px; margin-top:4px; cursor:pointer; }
+  .sheet form { padding:12px 14px 18px; display:flex; gap:10px; border-top:1px solid var(--line); align-items:flex-end; }
+  .sheet form textarea { margin:0; height:46px; border-radius:24px; padding:12px 16px; }
+  .sheet form button { background:var(--red); color:#fff; padding:0 18px; height:46px; border-radius:999px; font-weight:700; }
 
-  .page { position:fixed; inset:0; overflow:auto; background:var(--bg); padding:20px 18px 110px; display:none; z-index:10; max-width:480px; margin:0 auto; }
+  /* full pages */
+  .page { position:fixed; inset:0; overflow:auto; background:var(--bg); padding:calc(14px + env(safe-area-inset-top)) 16px 110px; display:none; z-index:10; max-width:480px; margin:0 auto; }
   .page.open { display:block; animation:rise .4s ease; }
-  .topbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; }
-  .topbar h2 { font-size:20px; }
-  .head { text-align:center; margin-bottom:18px; }
-  .avatar { width:96px; height:96px; border-radius:50%; background:linear-gradient(135deg,var(--red),var(--blue)); margin:0 auto 12px; display:flex; align-items:center; justify-content:center; font-size:36px; font-weight:800; color:#000; box-shadow:0 0 0 4px #000, 0 0 0 6px var(--red); }
-  .stats { display:flex; justify-content:space-around; margin:16px 0; background:var(--surface); border-radius:var(--r); padding:14px 8px; }
-  .stats b { display:block; font-size:18px; }
-  .stats span { font-size:12px; color:var(--muted); }
-  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
-  .grid .cell { aspect-ratio:9/14; background:var(--surface2); position:relative; overflow:hidden; cursor:pointer; border-radius:14px; }
-  .grid video { width:100%; height:100%; object-fit:cover; pointer-events:none; }
-
+  .topbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; min-height:44px; }
+  .topbar h2 { font-size:19px; }
   .card { background:var(--surface); border-radius:var(--r); padding:18px; margin-bottom:14px; }
-  .card h4 { font-size:14px; color:var(--muted); font-weight:600; margin-bottom:12px; text-transform:uppercase; letter-spacing:.5px; }
-  .row { display:flex; justify-content:space-between; align-items:center; padding:12px 0; border-bottom:1px solid #222; gap:12px; }
+  .card h4 { font-size:13px; color:var(--muted); font-weight:700; margin-bottom:12px; text-transform:uppercase; letter-spacing:.6px; }
+  .row { display:flex; justify-content:space-between; align-items:center; padding:13px 0; border-bottom:1px solid #222; gap:12px; }
   .row:last-child { border-bottom:0; }
+
   .switchUI { position:relative; width:50px; height:30px; flex-shrink:0; }
   .switchUI input { opacity:0; width:0; height:0; margin:0; }
   .switchUI span { position:absolute; inset:0; background:#333; border-radius:30px; transition:background .25s; cursor:pointer; }
@@ -106,35 +124,55 @@
   .switchUI input:checked + span { background:var(--red); }
   .switchUI input:checked + span::after { transform:translateX(20px); }
 
-  .nav { position:fixed; bottom:0; left:0; right:0; z-index:8; display:flex; justify-content:space-around; align-items:center; background:rgba(0,0,0,.92); backdrop-filter:blur(10px); border-top:1px solid #151515; padding:8px 0 calc(8px + env(safe-area-inset-bottom)); max-width:480px; margin:0 auto; }
-  .nav button { color:var(--muted); font-size:12px; font-weight:600; display:flex; flex-direction:column; align-items:center; gap:3px; min-width:72px; }
-  .nav button .g { font-size:22px; }
-  .nav button.on { color:#fff; }
-  .nav .plus { background:linear-gradient(90deg,var(--blue) 0 45%,var(--red) 55% 100%); color:#000; width:58px; height:38px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:24px; font-weight:800; }
+  .head { text-align:center; margin:8px 0 18px; }
+  .avatar { width:96px; height:96px; border-radius:50%; background:linear-gradient(135deg,var(--red),var(--blue)); margin:0 auto 12px; display:flex; align-items:center; justify-content:center; font-size:36px; font-weight:800; color:#000; box-shadow:0 0 0 4px #000, 0 0 0 6px var(--red); }
+  .stats { display:flex; justify-content:space-around; background:var(--surface); border-radius:var(--r); padding:14px 8px; margin-bottom:14px; }
+  .stats b { display:block; font-size:18px; }
+  .stats span { font-size:12px; color:var(--muted); }
+  .ptabs { display:flex; justify-content:space-around; border-bottom:1px solid #1f1f1f; margin-bottom:6px; }
+  .ptabs button { color:var(--muted); padding:12px 4px; font-weight:700; font-size:14px; position:relative; }
+  .ptabs button.on { color:#fff; }
+  .ptabs button.on::after { content:""; position:absolute; left:20%; right:20%; bottom:-1px; height:3px; border-radius:3px; background:#fff; }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; }
+  .grid .cell { aspect-ratio:9/14; background:var(--surface2); position:relative; overflow:hidden; cursor:pointer; border-radius:12px; }
+  .grid video { width:100%; height:100%; object-fit:cover; pointer-events:none; }
+  .grid .cell .views { position:absolute; left:6px; bottom:6px; font-size:12px; font-weight:700; text-shadow:0 1px 3px #000; }
 
-  .offline { display:none; position:fixed; top:0; left:0; right:0; z-index:60; background:#2b2b2b; color:#ffd166; text-align:center; font-size:13px; font-weight:600; padding:8px 12px calc(8px + env(safe-area-inset-top)); }
-  .offline.show { display:block; animation:rise .3s ease; }
-  .toast { position:fixed; left:50%; bottom:104px; transform:translateX(-50%) translateY(10px); background:#262626; padding:12px 20px; border-radius:999px; z-index:50; opacity:0; transition:all .3s; pointer-events:none; font-size:14px; white-space:nowrap; box-shadow:0 10px 30px rgba(0,0,0,.5); }
-  .toast.show { opacity:1; transform:translateX(-50%); }
+  .search { position:relative; margin-bottom:14px; }
+  .search input { padding-left:46px; border-radius:999px; margin:0; }
+  .search svg { position:absolute; left:16px; top:50%; transform:translateY(-50%); width:20px; height:20px; stroke:var(--muted); fill:none; stroke-width:2; stroke-linecap:round; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+  .chip { background:var(--surface2); border-radius:999px; padding:9px 14px; font-size:14px; font-weight:600; cursor:pointer; }
+  .chip small { color:var(--muted); font-weight:500; margin-left:4px; }
+  .row-user { display:flex; align-items:center; gap:12px; padding:10px 0; cursor:pointer; }
+  .mini { width:44px; height:44px; border-radius:50%; background:linear-gradient(135deg,var(--red),var(--blue)); display:flex; align-items:center; justify-content:center; font-weight:800; color:#000; flex-shrink:0; }
+  .section-title { font-size:13px; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:.6px; margin:18px 0 8px; }
+
+  .notif { display:flex; align-items:center; gap:12px; padding:14px 6px; border-bottom:1px solid #1d1d1d; cursor:pointer; border-radius:12px; }
+  .notif.unread { background:#141414; }
+  .notif .mini { width:46px; height:46px; }
+  .notif .txt { flex:1; font-size:15px; line-height:1.35; }
+  .notif .txt small { display:block; color:var(--muted); font-size:12px; margin-top:3px; }
+
   .progress { height:8px; background:var(--surface2); border-radius:8px; overflow:hidden; margin:8px 0 14px; display:none; }
   .progress div { height:100%; width:0; background:linear-gradient(90deg,var(--red),var(--blue)); transition:width .15s; }
-  @media (min-width:768px) {
-    .tabs, .feed, .nav, .page, .sheet { max-width:480px; margin-left:auto; margin-right:auto; }
-  }
+  .hashprev { display:flex; flex-wrap:wrap; gap:6px; margin:-2px 0 14px; min-height:4px; }
+  .hashprev span { color:var(--blue); font-weight:700; font-size:14px; }
+
+  .toast { position:fixed; left:50%; bottom:104px; transform:translateX(-50%) translateY(10px); background:#262626; padding:12px 20px; border-radius:999px; z-index:60; opacity:0; transition:all .3s; pointer-events:none; font-size:14px; white-space:nowrap; box-shadow:0 10px 30px rgba(0,0,0,.5); }
+  .toast.show { opacity:1; transform:translateX(-50%); }
 </style>
 </head>
 <body>
 
-<div id="offline" class="offline">Нет сети. Доступны сохранённые видео и последняя лента.</div>
-
-<!-- 1. Welcome (early access) -->
+<!-- ============ 1. Welcome (early access) ============ -->
 <section id="welcome" class="screen">
   <div class="center">
     <div class="mark fadein">
       <svg viewBox="0 0 1024 1024" aria-hidden="true"><path fill="#fff" d="M537 253 733 375 733 463 609 387 609 675 462 768 330 686 330 528 488 427 488 510 402 566 402 641 460 678 537 628Z"/></svg>
     </div>
     <p class="logo fadein d1">TIKTOK BLACK</p>
-    <h1 class="fadein d1" style="font-size:22px;margin-top:28px">Вы получили ранний доступ к TikTok Black!</h1>
+    <h1 class="fadein d1" style="font-size:22px;margin-top:28px;line-height:1.3">Вы получили ранний доступ к TikTok Black!</h1>
     <p class="muted fadein d2" style="margin-top:14px;line-height:1.6;max-width:340px">
       Благодарим вас за использование нашего приложения. Вы одни из первых пользователей TikTok Black.
     </p>
@@ -143,11 +181,11 @@
   <div class="foot"><div class="wrap"><button class="btn" id="welcomeBtn">ПРОДОЛЖИТЬ</button></div></div>
 </section>
 
-<!-- 2. Terms -->
+<!-- ============ 2. Terms ============ -->
 <section id="terms" class="screen">
-  <div class="center" style="justify-content:flex-start;padding-top:40px">
+  <div class="center" style="justify-content:flex-start;padding-top:44px">
     <div class="wrap">
-      <p class="logo" style="font-size:18px;margin-bottom:6px">TIKTOK BLACK</p>
+      <p class="logo" style="font-size:18px;margin-bottom:8px">TIKTOK BLACK</p>
       <h2 style="text-align:center;font-size:24px;margin-bottom:18px;letter-spacing:.5px">ВАЖНАЯ ИНФОРМАЦИЯ</h2>
       <div class="terms-card">
         <h3>Добро пожаловать в TikTok Black!</h3>
@@ -174,7 +212,7 @@
   <div class="foot"><div class="wrap"><button class="btn" id="acceptBtn" disabled>ПРИНЯТЬ И ПРОДОЛЖИТЬ</button></div></div>
 </section>
 
-<!-- 3. Auth, step by step -->
+<!-- ============ 3. Auth, step by step ============ -->
 <section id="auth" class="screen">
   <div class="center" style="justify-content:flex-start;padding-top:9vh">
     <div class="wrap">
@@ -193,49 +231,99 @@
         </div>
       </form>
       <p class="switch"><span id="switchText"></span> <span class="link" id="switchLink"></span></p>
+      <p class="switch"><span class="link" id="guestLink">Смотреть без входа</span></p>
     </div>
   </div>
 </section>
 
-<!-- 4. Feed -->
+<!-- ============ 4. Feed ============ -->
 <section id="home" class="screen">
-  <div class="tabs"><span id="tabFy" class="on">Для вас</span><span id="tabFollow">Подписки</span></div>
+  <div class="topbar-home">
+    <span style="width:44px"></span>
+    <div class="tabs"><span id="tabFy" class="on">Для вас</span><span id="tabFollow">Подписки</span></div>
+    <button class="ico" id="homeSearch" aria-label="Поиск"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+  </div>
   <main id="feed" class="feed"></main>
 </section>
 
 <nav class="nav" id="nav" style="display:none">
-  <button data-go="home" class="on"><span class="g">⌂</span>Главная</button>
-  <button data-go="upload"><span class="plus">+</span></button>
-  <button data-go="profile"><span class="g">◉</span>Профиль</button>
+  <button data-go="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Главная</span></button>
+  <button data-go="discover"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span>Поиск</span></button>
+  <button data-go="upload"><span class="plus"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></button>
+  <button data-go="inbox"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9.5L5 20v-4H4z"/></svg><span>Входящие</span><i class="dot" id="inboxDot" style="display:none"></i></button>
+  <button data-go="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 4-6 8-6s7.2 2 8 6"/></svg><span>Профиль</span></button>
 </nav>
 
-<!-- Comments -->
+<!-- ============ Comments sheet ============ -->
 <div id="sheet" class="sheet">
-  <header><span id="sheetTitle">Комментарии</span><button id="sheetClose" class="iconbtn">✕</button></header>
+  <header><span id="sheetTitle">Комментарии</span><button id="sheetClose" class="ico">✕</button></header>
   <div class="list" id="sheetList"></div>
   <form id="commentForm">
-    <textarea id="commentText" maxlength="500" placeholder="Добавить комментарий..."></textarea>
+    <textarea id="commentText" rows="1" maxlength="500" placeholder="Добавить комментарий..."></textarea>
     <button type="submit">Отпр.</button>
   </form>
 </div>
 
-<!-- Legal text -->
+<!-- ============ Legal sheet ============ -->
 <div id="legal" class="sheet" style="max-height:70%">
-  <header><span id="legalTitle"></span><button id="legalClose" class="iconbtn">✕</button></header>
+  <header><span id="legalTitle"></span><button id="legalClose" class="ico">✕</button></header>
   <div class="list" id="legalBody" style="padding:18px 20px;font-size:14px;line-height:1.6;color:#d4d4d4"></div>
 </div>
 
-<!-- Profile -->
+<!-- ============ Discover ============ -->
+<section id="discoverPage" class="page">
+  <div class="topbar"><button class="ico" data-back="home"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Поиск</h2><span style="width:44px"></span></div>
+  <div class="search">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    <input id="dq" placeholder="Пользователи, видео, #хэштеги" autocomplete="off">
+  </div>
+  <div id="dHistoryBox">
+    <div class="section-title" style="display:flex;justify-content:space-between;align-items:center">Недавние <span class="link" id="clearHist" style="text-transform:none;letter-spacing:0;font-size:13px">Очистить</span></div>
+    <div class="chips" id="dHistory"></div>
+  </div>
+  <div class="section-title">Популярные хэштеги</div>
+  <div class="chips" id="dPopular"></div>
+  <div id="dResults"></div>
+</section>
+
+<!-- ============ Hashtag / list grid page ============ -->
+<section id="gridPage" class="page">
+  <div class="topbar"><button class="ico" data-back="discover"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="gridTitle"></h2><span style="width:44px"></span></div>
+  <p class="muted" id="gridSub" style="text-align:center;margin-bottom:12px"></p>
+  <div class="grid" id="gridBox"></div>
+</section>
+
+<!-- ============ Inbox ============ -->
+<section id="inboxPage" class="page">
+  <div class="topbar"><button class="ico" data-back="home"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Входящие</h2><button class="ico" id="readAll" title="Отметить прочитанным">✓</button></div>
+  <div id="notifBox"></div>
+</section>
+
+<!-- ============ Upload ============ -->
+<section id="uploadPage" class="page">
+  <div class="topbar"><button class="ico" data-go="home"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Новое видео</h2><span style="width:44px"></span></div>
+  <div class="card">
+    <input id="upFile" type="file" accept="video/mp4,video/webm,video/quicktime">
+    <textarea id="upCaption" rows="3" maxlength="300" placeholder="Опишите видео и добавьте #хэштеги"></textarea>
+    <div class="hashprev" id="hashPrev"></div>
+    <div class="progress" id="upBar"><div></div></div>
+    <p class="error" id="upErr"></p>
+    <button class="btn" id="upBtn">Опубликовать</button>
+    <button class="btn ghost" id="upCancel" style="margin-top:10px;display:none">Отменить загрузку</button>
+  </div>
+</section>
+
+<!-- ============ Profile ============ -->
 <section id="profilePage" class="page">
   <div class="topbar">
-    <span style="width:44px"></span><h2>Профиль</h2>
-    <button class="iconbtn" id="gearBtn" title="Настройки">⚙</button>
+    <button class="ico" data-back="home"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="pTitle">Профиль</h2>
+    <button class="ico" id="gearBtn" aria-label="Настройки"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
   <div class="head">
     <div class="avatar" id="pAvatar"></div>
-    <h2 id="pName"></h2>
-    <p class="muted" id="pUser"></p>
-    <p style="margin-top:8px;line-height:1.5" id="pBio"></p>
+    <h2 id="pName" style="font-size:21px"></h2>
+    <p class="muted" id="pUser" style="margin-top:4px"></p>
+    <p style="margin-top:10px;line-height:1.5" id="pBio"></p>
     <div id="pAction"></div>
   </div>
   <div class="stats">
@@ -244,24 +332,13 @@
     <div><b id="pLikes">0</b><span>лайки</span></div>
     <div><b id="pVideos">0</b><span>видео</span></div>
   </div>
+  <div class="ptabs" id="pTabs"></div>
   <div class="grid" id="pGrid"></div>
 </section>
 
-<!-- Upload -->
-<section id="uploadPage" class="page">
-  <div class="topbar"><button class="iconbtn" data-go="home">←</button><h2>Новое видео</h2><span style="width:44px"></span></div>
-  <div class="card">
-    <input id="upFile" type="file" accept="video/mp4,video/webm,video/quicktime">
-    <textarea id="upCaption" rows="3" maxlength="300" placeholder="Описание #хештеги"></textarea>
-    <div class="progress" id="upBar"><div></div></div>
-    <p class="error" id="upErr"></p>
-    <button class="btn" id="upBtn">Опубликовать</button>
-  </div>
-</section>
-
-<!-- Settings -->
+<!-- ============ Settings ============ -->
 <section id="settingsPage" class="page">
-  <div class="topbar"><button class="iconbtn" data-back>←</button><h2>Настройки</h2><span style="width:44px"></span></div>
+  <div class="topbar"><button class="ico" data-back="profile"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Настройки</h2><span style="width:44px"></span></div>
 
   <div class="card">
     <h4>Профиль</h4>
@@ -274,10 +351,8 @@
 
   <div class="card">
     <h4>Приватность и уведомления</h4>
-    <div class="row"><span>Закрытый аккаунт</span>
-      <label class="switchUI"><input type="checkbox" id="sPrivate"><span></span></label></div>
-    <div class="row"><span>Уведомления</span>
-      <label class="switchUI"><input type="checkbox" id="sNotif"><span></span></label></div>
+    <div class="row"><span>Закрытый аккаунт</span><label class="switchUI"><input type="checkbox" id="sPrivate"><span></span></label></div>
+    <div class="row"><span>Уведомления</span><label class="switchUI"><input type="checkbox" id="sNotif"><span></span></label></div>
   </div>
 
   <div class="card">
@@ -290,11 +365,10 @@
 
   <div class="card">
     <h4>Прочее</h4>
-    <div class="row"><span>Офлайн-видео <span class="muted" id="offlineInfo" style="font-size:13px"></span></span><button class="btn small ghost" id="clearVideos">Удалить</button></div>
-    <div class="row"><span>Очистить кэш</span><button class="btn small ghost" id="clearCache">Очистить</button></div>
+    <div class="row"><span>Очистить кэш</span><button class="btn sm ghost" id="clearCache">Очистить</button></div>
     <div class="row"><span>Пользовательское соглашение</span><span class="link" data-legal="terms">Открыть</span></div>
     <div class="row"><span>Политика конфиденциальности</span><span class="link" data-legal="privacy">Открыть</span></div>
-    <div class="row"><span>Показать приветствие снова</span><button class="btn small ghost" id="resetIntro">Показать</button></div>
+    <div class="row"><span>Показать приветствие снова</span><button class="btn sm ghost" id="resetIntro">Показать</button></div>
   </div>
 
   <button class="btn ghost" id="logoutBtn">Выйти из аккаунта</button>
@@ -307,21 +381,46 @@
   const KEY_TOKEN = 'tb_token';
   const KEY_CONSENT = 'tb_consent_version';
   const KEY_NOTIF = 'tb_notif';
-  const KEY_USER = 'tb_user';
-  const VCACHE = 'tb-videos-v1';
-  const CONSENT_VERSION = '1';           // bump this when the agreement text changes
+  const KEY_HIST = 'tb_search_history';
+  const CONSENT_VERSION = '1';            // bump this when the agreement text changes
+  const MAX_MB = 50;
+
   const $ = (id) => document.getElementById(id);
   const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmt = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(n || 0));
+  const timeAgo = (t) => {
+    const s = Math.max(1, Math.floor((Date.now() - t) / 1000));
+    if (s < 60) return 'только что';
+    if (s < 3600) return Math.floor(s / 60) + ' мин назад';
+    if (s < 86400) return Math.floor(s / 3600) + ' ч назад';
+    return Math.floor(s / 86400) + ' дн назад';
+  };
   const toast = (msg) => { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2200); };
+
+  // Icons are drawn here (original), used by actions and buttons
+  const ICON = {
+    heart: 'M12 21s-7.5-4.6-9.5-9C1 8.5 3 5 6.5 5c2 0 3.5 1.2 5.5 3 2-1.8 3.5-3 5.5-3C21 5 23 8.5 21.5 12c-2 4.4-9.5 9-9.5 9z',
+    comment: 'M4 5h16v11H9l-5 4z',
+    bookmark: 'M6 3h12v18l-6-4-6 4z',
+    share: 'M14 5l6 6-6 6M20 11H9a5 5 0 0 0-5 5v3',
+    trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
+  };
+  const svg = (d, cls = '') => `<svg viewBox="0 0 24 24" class="${cls}"><path d="${d}"/></svg>`;
 
   const LEGAL = {
     terms: { title: 'Пользовательское соглашение', text: 'TikTok Black — независимое приложение, не связанное с TikTok и не управляемое TikTok. Используя приложение, вы соглашаетесь соблюдать правила платформы, не публиковать незаконный контент, не нарушать права других людей и принимать риски, связанные с работой сторонних сервисов. Полный текст будет опубликован до запуска публичной версии.' },
-    privacy: { title: 'Политика конфиденциальности', text: 'Мы храним имя пользователя, email, зашифрованный хеш пароля, профиль, видео и действия (лайки, комментарии, подписки). Данные используются только для работы приложения. Мы не передаём их третьим лицам без правового основания. Вы можете изменить профиль или закрыть аккаунт в настройках. Полный текст будет опубликован до запуска публичной версии.' },
+    privacy: { title: 'Политика конфиденциальности', text: 'Мы храним имя пользователя, email, зашифрованный хеш пароля, профиль, видео и действия (лайки, комментарии, подписки, сохранённые видео). Данные используются только для работы приложения и не передаются третьим лицам без правового основания. Вы можете изменить профиль, сменить пароль или закрыть аккаунт в настройках. Полный текст будет опубликован до запуска публичной версии.' },
   };
 
   let me = null;
   let feedTab = 'fy';
+  let feedVideos = [];           // videos currently in the vertical feed
+  let gridList = [];             // videos currently shown in a grid page
+  let profileName = null;
+  let profileTab = 'videos';
   let currentVideoId = null;
+  let uploadXhr = null;
+  const viewed = new Set();
 
   // ---------- API ----------
   async function api(path, opts = {}) {
@@ -334,24 +433,38 @@
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       if (res.status === 401 && me) forceLogout();
-      const err = new Error(data.error || 'Ошибка сервера');
-      err.status = res.status;
-      throw err;
+      throw new Error(data.error || 'Ошибка сервера');
     }
     return data;
   }
 
-  // ---------- screens ----------
+  // ---------- screens & pages ----------
   const SCREENS = ['welcome', 'terms', 'auth', 'home'];
   function showScreen(name) {
     SCREENS.forEach((s) => $(s).classList.toggle('active', s === name));
-    $('nav').style.display = name === 'home' && me ? 'flex' : 'none';
+    $('nav').style.display = name === 'home' ? 'flex' : 'none';
   }
-  function openPage(id) { document.querySelectorAll('.page').forEach((p) => p.classList.toggle('open', p.id === id)); }
-  function closePages() { document.querySelectorAll('.page').forEach((p) => p.classList.remove('open')); }
+  const PAGES = ['discoverPage', 'gridPage', 'inboxPage', 'uploadPage', 'profilePage', 'settingsPage'];
+  function openPage(id) {
+    PAGES.forEach((p) => $(p).classList.toggle('open', p === id));
+    showScreen('home');   // keep the feed underneath, the page slides over it
+    $('nav').style.display = 'flex';
+  }
+  function closePages() { PAGES.forEach((p) => $(p).classList.remove('open')); }
   function setNav(name) { document.querySelectorAll('.nav button').forEach((b) => b.classList.toggle('on', b.dataset.go === name)); }
-  function openSheet(id) { $(id).classList.add('open'); }
-  function closeSheet(id) { $(id).classList.remove('open'); }
+  const openSheet = (id) => $(id).classList.add('open');
+  const closeSheet = (id) => $(id).classList.remove('open');
+  const needLogin = () => { closePages(); showScreen('auth'); setAuthMode('login'); return true; };
+
+  // Block pinch / double-tap zoom so the app stays at a fixed scale
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach((ev) => document.addEventListener(ev, (e) => e.preventDefault(), { passive: false }));
+  document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  let lastTouch = 0;
+  document.addEventListener('touchend', (e) => {
+    const now = Date.now();
+    if (now - lastTouch < 300) e.preventDefault();
+    lastTouch = now;
+  }, { passive: false });
 
   // ---------- legal ----------
   function showLegal(key) {
@@ -365,10 +478,8 @@
     if (l) showLegal(l.dataset.legal);
   });
 
-  // ---------- 1. welcome ----------
+  // ---------- welcome & terms ----------
   $('welcomeBtn').onclick = () => showScreen('terms');
-
-  // ---------- 2. terms ----------
   $('agree').onchange = (e) => { $('acceptBtn').disabled = !e.target.checked; };
   $('acceptBtn').onclick = () => {
     if (!$('agree').checked) return;
@@ -376,7 +487,7 @@
     boot();
   };
 
-  // ---------- 3. step-by-step auth ----------
+  // ---------- step-by-step auth ----------
   const FLOWS = {
     login: [
       { key: 'login', label: 'Email или имя пользователя', type: 'text', ac: 'username' },
@@ -404,19 +515,15 @@
     input.setAttribute('autocomplete', s.ac);
     input.value = authValues[s.key] || '';
     $('backBtn').style.display = authStep === 0 ? 'none' : 'flex';
-    $('nextBtn').textContent = authStep === flow.length - 1
-      ? (authMode === 'login' ? 'Войти' : 'Создать аккаунт') : 'Далее';
+    $('nextBtn').textContent = authStep === flow.length - 1 ? (authMode === 'login' ? 'Войти' : 'Создать аккаунт') : 'Далее';
     $('authErr').textContent = '';
     $('switchText').textContent = authMode === 'login' ? 'Нет аккаунта?' : 'Уже есть аккаунт?';
     $('switchLink').textContent = authMode === 'login' ? 'Регистрация' : 'Войти';
     setTimeout(() => input.focus(), 350);
   }
-
-  function setAuthMode(mode) {
-    authMode = mode; authStep = 0; authValues = {};
-    renderAuth();
-  }
+  function setAuthMode(mode) { authMode = mode; authStep = 0; authValues = {}; renderAuth(); }
   $('switchLink').onclick = () => setAuthMode(authMode === 'login' ? 'register' : 'login');
+  $('guestLink').onclick = () => { me = null; startApp(); };
 
   function validateStep(s, v) {
     if (!v) return 'Заполните поле';
@@ -440,7 +547,6 @@
     const err = validateStep(s, v);
     if (err) { $('authErr').textContent = err; return; }
     authValues[s.key] = v;
-
     if (authStep < flow.length - 1) { authStep++; renderAuth(); return; }
 
     $('nextBtn').disabled = true;
@@ -454,7 +560,6 @@
       me = data.user;
       startApp();
     } catch (err2) {
-      // Keep the message visible; for login, return to the first step so the user can re-enter
       const msg = err2.message;
       if (authMode === 'login') authStep = 0;
       renderAuth();
@@ -462,88 +567,158 @@
     } finally { $('nextBtn').disabled = false; }
   };
 
-  // ---------- 4. feed ----------
-  async function renderFeed() {
-    const feed = $('feed');
-    feed.innerHTML = '<div class="empty"><p>Загрузка…</p></div>';
-    try {
-      const { videos } = await api('/api/feed?tab=' + feedTab);
-      feed.innerHTML = '';
-      if (!videos.length) {
-        feed.innerHTML = `<div class="empty"><p>${feedTab === 'follow' ? 'Подпишитесь на авторов, чтобы видеть их ролики' : 'Пока нет видео'}</p>
-          <button class="btn small" data-go="upload">Загрузить видео</button></div>`;
-        return;
-      }
-      videos.forEach((v) => feed.appendChild(slide(v)));
-    } catch (err) {
-      feed.innerHTML = `<div class="empty"><p class="error">${esc(err.message)}</p></div>`;
-    }
+  // ---------- feed ----------
+  function renderCaption(text) {
+    return esc(text).replace(/#([\p{L}\p{N}_]+)/gu, (_, t) => `<span class="tag" data-tag="${esc(t.toLowerCase())}">#${esc(t)}</span>`);
   }
 
   function slide(v) {
     const el = document.createElement('section');
     el.className = 'slide';
     el.dataset.id = v.id;
-    const mine = me && v.author && v.author.id === me.id;
     el.innerHTML = `
       <video src="${v.url}" loop playsinline preload="metadata"></video>
+      <div class="shade"></div>
       <div class="meta">
-        <span class="who" data-profile>@${esc(v.author?.username || 'unknown')}</span>
-        <p>${esc(v.caption)}</p>
+        <span class="who" data-user="${esc(v.author?.username || '')}">@${esc(v.author?.username || 'unknown')}</span>
+        <p>${renderCaption(v.caption)}</p>
+        <div class="views">▶ ${fmt(v.views)} просмотров</div>
       </div>
-      <div class="actions">
-        <button data-act="like" class="${v.liked ? 'liked' : ''}"><span class="ic">${v.liked ? '❤️' : '🤍'}</span><span>${v.likeCount}</span></button>
-        <button data-act="comments"><span class="ic">💬</span><span>${v.commentCount}</span></button>
-        <button data-act="save"><span class="ic">⬇</span><span>Офлайн</span></button>
-        ${mine || !me ? '' : `<button data-act="follow"><span class="ic">${v.following ? '✓' : '＋'}</span><span>${v.following ? 'Вы подписаны' : 'Подписаться'}</span></button>`}
-      </div>`;
-
-    el.querySelector('[data-act="like"]').onclick = async (e) => {
-      if (!me) return showScreen('auth');
-      try {
-        const r = await api(`/api/videos/${v.id}/like`, { method: 'POST' });
-        v.liked = r.liked; v.likeCount = r.likeCount;
-        const b = e.currentTarget;
-        b.className = r.liked ? 'liked' : '';
-        b.innerHTML = `<span class="ic">${r.liked ? '❤️' : '🤍'}</span><span>${r.likeCount}</span>`;
-      } catch (err) { toast(err.message); }
-    };
-    el.querySelector('[data-act="comments"]').onclick = () => openComments(v.id);
-    el.querySelector('[data-act="save"]').onclick = () => saveVideo(v, el);
-    refreshSavedIcon(el, v.url);
-    const fb = el.querySelector('[data-act="follow"]');
-    if (fb) fb.onclick = async () => {
-      try {
-        const r = await api(`/api/users/${v.author.id}/follow`, { method: 'POST' });
-        toast(r.following ? 'Вы подписались' : 'Вы отписались');
-        renderFeed();
-      } catch (err) { toast(err.message); }
-    };
-    el.querySelector('[data-profile]').onclick = () => openProfile(v.author.username);
+      <div class="actions"></div>`;
+    renderActions(el, v);
     return el;
   }
 
-  const io = new IntersectionObserver((entries) => {
-    entries.forEach((en) => {
-      const vid = en.target.querySelector('video');
-      if (!vid) return;
-      if (en.isIntersecting && en.intersectionRatio > 0.6) vid.play().catch(() => {});
-      else vid.pause();
-    });
-  }, { root: $('feed'), threshold: [0, 0.6] });
-  new MutationObserver(() => $('feed').querySelectorAll('.slide').forEach((s) => io.observe(s)))
-    .observe($('feed'), { childList: true });
+  function renderActions(el, v) {
+    const followBtn = !v.mine && me
+      ? `<button data-a="follow" class="follow"><span class="ic">${v.following ? '✓' : '+'}</span><span>${v.following ? 'Вы подписаны' : 'Подписаться'}</span></button>` : '';
+    const delBtn = v.mine ? `<button data-a="delete"><span class="ic">${svg(ICON.trash)}</span><span>Удалить</span></button>` : '';
+    el.querySelector('.actions').innerHTML = `
+      ${followBtn}
+      <button data-a="like" class="${v.liked ? 'on' : ''}"><span class="ic">${svg(ICON.heart)}</span><span>${fmt(v.likeCount)}</span></button>
+      <button data-a="comments"><span class="ic">${svg(ICON.comment)}</span><span>${fmt(v.commentCount)}</span></button>
+      <button data-a="save" class="save ${v.saved ? 'on' : ''}"><span class="ic">${svg(ICON.bookmark)}</span><span>${v.saved ? 'Сохранено' : 'Сохранить'}</span></button>
+      <button data-a="share"><span class="ic">${svg(ICON.share)}</span><span>Поделиться</span></button>
+      ${delBtn}`;
+  }
+
+  function findVideo(id) { return feedVideos.find((x) => x.id === id) || gridList.find((x) => x.id === id); }
+
+  // Single delegated handler for every action on the feed
+  $('feed').addEventListener('click', async (e) => {
+    const slideEl = e.target.closest('.slide');
+    if (!slideEl) return;
+    const v = feedVideos.find((x) => x.id === slideEl.dataset.id);
+    if (!v) return;
+
+    const tag = e.target.closest('[data-tag]');
+    if (tag) return openTag(tag.dataset.tag);
+    const user = e.target.closest('[data-user]');
+    if (user && user.dataset.user) return openProfile(user.dataset.user);
+
+    const btn = e.target.closest('[data-a]');
+    if (!btn) return;
+    const a = btn.dataset.a;
+    if (a === 'comments') return openComments(v.id);
+    if (a === 'share') return shareVideo(v);
+    if (!me) return needLogin();
+
+    try {
+      if (a === 'like') {
+        const r = await api(`/api/videos/${v.id}/like`, { method: 'POST' });
+        v.liked = r.liked; v.likeCount = r.likeCount;
+      } else if (a === 'save') {
+        const r = await api(`/api/videos/${v.id}/save`, { method: 'POST' });
+        v.saved = r.saved;
+        toast(r.saved ? 'Видео сохранено' : 'Удалено из сохранённых');
+      } else if (a === 'follow') {
+        const r = await api(`/api/users/${v.author.id}/follow`, { method: 'POST' });
+        feedVideos.forEach((x) => { if (x.author && x.author.id === v.author.id) x.following = r.following; });
+        toast(r.following ? 'Вы подписались' : 'Вы отписались');
+        feed().querySelectorAll('.slide').forEach((s) => {
+          const x = feedVideos.find((y) => y.id === s.dataset.id);
+          if (x) renderActions(s, x);
+        });
+        return;
+      } else if (a === 'delete') {
+        if (!confirm('Удалить видео? Это действие нельзя отменить.')) return;
+        await api(`/api/videos/${v.id}`, { method: 'DELETE' });
+        feedVideos = feedVideos.filter((x) => x.id !== v.id);
+        slideEl.remove();
+        toast('Видео удалено');
+        return;
+      }
+      renderActions(slideEl, v);
+    } catch (err) { toast(err.message); }
+  });
+
+  const feed = () => $('feed');
+
+  function renderSlides(list, startId) {
+    feedVideos = list;
+    feed().innerHTML = '';
+    if (!list.length) {
+      feed().innerHTML = `<div class="empty"><p>${feedTab === 'follow' ? 'Подпишитесь на авторов, чтобы видеть их ролики' : 'Пока нет видео'}</p>
+        <button class="btn sm" data-go="upload">Загрузить видео</button></div>`;
+      return;
+    }
+    list.forEach((v) => feed().appendChild(slide(v)));
+    feed().querySelectorAll('.slide').forEach((s) => io.observe(s));
+    if (startId) {
+      const el = feed().querySelector(`.slide[data-id="${startId}"]`);
+      if (el) requestAnimationFrame(() => el.scrollIntoView());
+    }
+  }
+
+  async function loadFeed() {
+    feed().innerHTML = '<div class="empty"><p>Загрузка…</p></div>';
+    try {
+      const { videos } = await api('/api/feed?tab=' + feedTab);
+      renderSlides(videos);
+    } catch (err) {
+      feed().innerHTML = `<div class="empty"><p class="error">${esc(err.message)}</p></div>`;
+    }
+  }
 
   function setTab(tab) {
     feedTab = tab;
     $('tabFy').classList.toggle('on', tab === 'fy');
     $('tabFollow').classList.toggle('on', tab === 'follow');
   }
-  $('tabFy').onclick = () => { setTab('fy'); renderFeed(); };
-  $('tabFollow').onclick = () => {
-    if (!me) return showScreen('auth');
-    setTab('follow'); renderFeed();
-  };
+  $('tabFy').onclick = () => { setTab('fy'); loadFeed(); };
+  $('tabFollow').onclick = () => { if (!me) return needLogin(); setTab('follow'); loadFeed(); };
+  $('homeSearch').onclick = () => openDiscover();
+
+  // Play the visible slide, pause the others, count one view per slide
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((en) => {
+      const vid = en.target.querySelector('video');
+      if (!vid) return;
+      if (en.isIntersecting && en.intersectionRatio > 0.6) {
+        vid.play().catch(() => {});
+        countView(en.target.dataset.id, en.target);
+      } else vid.pause();
+    });
+  }, { root: feed(), threshold: [0, 0.6] });
+
+  function countView(id, el) {
+    if (viewed.has(id)) return;
+    viewed.add(id);
+    api(`/api/videos/${id}/view`, { method: 'POST' }).then((r) => {
+      const v = feedVideos.find((x) => x.id === id);
+      if (v) v.views = r.views;
+      const views = el.querySelector('.views');
+      if (views) views.textContent = `▶ ${fmt(r.views)} просмотров`;
+    }).catch(() => {});
+  }
+
+  async function shareVideo(v) {
+    const link = location.origin + '/?v=' + v.id;
+    try {
+      if (navigator.share) await navigator.share({ title: 'TikTok Black', text: v.caption, url: link });
+      else { await navigator.clipboard.writeText(link); toast('Ссылка скопирована'); }
+    } catch {}
+  }
 
   // ---------- comments ----------
   async function openComments(videoId) {
@@ -555,33 +730,211 @@
     try {
       const { comments } = await api(`/api/videos/${currentVideoId}/comments`);
       $('sheetTitle').textContent = `Комментарии (${comments.length})`;
-      $('sheetList').innerHTML = comments.map((c) =>
-        `<div class="comment"><b>@${esc(c.author.username)}</b> ${esc(c.text)}
-         <div class="muted" style="font-size:12px;margin-top:4px">${new Date(c.createdAt).toLocaleString('ru-RU')}</div></div>`).join('')
-        || '<p class="muted" style="padding:24px 0;text-align:center">Комментариев пока нет</p>';
+      $('sheetList').innerHTML = comments.map((c) => `
+        <div class="comment">
+          <div class="mini" style="width:34px;height:34px;font-size:14px">${esc((c.author.displayName || '?')[0].toUpperCase())}</div>
+          <div class="body">
+            <b>@${esc(c.author.username)}</b> ${esc(c.text)}
+            <small>${timeAgo(c.createdAt)}</small>
+            ${c.canDelete ? `<div class="del" data-cdel="${c.id}">Удалить</div>` : ''}
+          </div>
+        </div>`).join('') || '<p class="muted" style="padding:28px 0;text-align:center">Комментариев пока нет</p>';
     } catch (err) { toast(err.message); }
   }
+  $('sheetList').addEventListener('click', async (e) => {
+    const d = e.target.closest('[data-cdel]');
+    if (!d) return;
+    try { await api('/api/comments/' + d.dataset.cdel, { method: 'DELETE' }); await renderComments(); }
+    catch (err) { toast(err.message); }
+  });
   $('sheetClose').onclick = () => closeSheet('sheet');
   $('commentForm').onsubmit = async (e) => {
     e.preventDefault();
-    if (!me) return showScreen('auth');
+    if (!me) return needLogin();
     const text = $('commentText').value.trim();
     if (!text) return;
     try {
       await api(`/api/videos/${currentVideoId}/comments`, { method: 'POST', json: { text } });
       $('commentText').value = '';
       await renderComments();
+      const v = findVideo(currentVideoId);
+      if (v) { v.commentCount++; const s = feed().querySelector(`.slide[data-id="${v.id}"]`); if (s) renderActions(s, v); }
     } catch (err) { toast(err.message); }
   };
 
-  // ---------- profile ----------
-  async function openProfile(username) {
-    if (!username) {
-      if (!me) return showScreen('auth');
-      username = me.username;
-    }
+  // ---------- grid pages (profile tabs, hashtag results, search results) ----------
+  function gridHtml(list) {
+    return list.map((v, i) => `<div class="cell" data-i="${i}"><video src="${v.url}" muted preload="metadata"></video>
+      <span class="views">▶ ${fmt(v.views)}</span></div>`).join('');
+  }
+  function showGrid(el, list) {
+    gridList = list;
+    el.innerHTML = list.length ? gridHtml(list) : '<p class="muted" style="grid-column:1/-1;text-align:center;padding:32px">Видео пока нет</p>';
+  }
+  function openFromGrid(list, i) {
+    closePages();
+    setNav('home');
+    setTab('fy');
+    renderSlides(list, list[i].id);
+  }
+  $('pGrid').addEventListener('click', (e) => {
+    const c = e.target.closest('.cell'); if (c) openFromGrid(gridList, +c.dataset.i);
+  });
+  $('gridBox').addEventListener('click', (e) => {
+    const c = e.target.closest('.cell'); if (c) openFromGrid(gridList, +c.dataset.i);
+  });
+
+  // ---------- discover ----------
+  let dTimer = null;
+  function openDiscover() {
+    openPage('discoverPage');
+    setNav('discover');
+    renderHistory();
+    loadPopular();
+    $('dq').focus();
+  }
+  async function loadPopular() {
     try {
-      const d = await api('/api/users/' + encodeURIComponent(username));
+      const { tags } = await api('/api/tags/popular');
+      $('dPopular').innerHTML = tags.length
+        ? tags.map((t) => `<span class="chip" data-tag="${esc(t.tag)}">#${esc(t.tag)}<small>${fmt(t.count)}</small></span>`).join('')
+        : '<p class="muted">Пока нет хэштегов</p>';
+    } catch {}
+  }
+  function getHistory() { try { return JSON.parse(localStorage.getItem(KEY_HIST) || '[]'); } catch { return []; } }
+  function pushHistory(q) {
+    const h = [q, ...getHistory().filter((x) => x !== q)].slice(0, 8);
+    localStorage.setItem(KEY_HIST, JSON.stringify(h));
+  }
+  function renderHistory() {
+    const h = getHistory();
+    $('dHistoryBox').style.display = h.length ? 'block' : 'none';
+    $('dHistory').innerHTML = h.map((q) => `<span class="chip" data-q="${esc(q)}">${esc(q)}</span>`).join('');
+  }
+  $('clearHist').onclick = () => { localStorage.removeItem(KEY_HIST); renderHistory(); };
+  $('dHistory').addEventListener('click', (e) => {
+    const c = e.target.closest('[data-q]'); if (!c) return;
+    $('dq').value = c.dataset.q; runSearch(c.dataset.q);
+  });
+  $('dPopular').addEventListener('click', (e) => {
+    const c = e.target.closest('[data-tag]'); if (c) openTag(c.dataset.tag);
+  });
+
+  $('dq').addEventListener('input', () => {
+    clearTimeout(dTimer);
+    dTimer = setTimeout(() => runSearch($('dq').value.trim()), 250);
+  });
+  async function runSearch(q) {
+    const box = $('dResults');
+    if (!q) { box.innerHTML = ''; $('dHistoryBox').style.display = getHistory().length ? 'block' : 'none'; return; }
+    $('dHistoryBox').style.display = 'none';
+    pushHistory(q);
+    try {
+      const { users, videos, tags } = await api('/api/search?q=' + encodeURIComponent(q));
+      let html = '';
+      if (tags.length) html += `<div class="section-title">Хэштеги</div><div class="chips">${tags.map((t) => `<span class="chip" data-tag="${esc(t.tag)}">#${esc(t.tag)}<small>${fmt(t.count)}</small></span>`).join('')}</div>`;
+      if (users.length) html += `<div class="section-title">Пользователи</div>` + users.map((u) =>
+        `<div class="row-user" data-profile="${esc(u.username)}"><div class="mini">${esc((u.displayName || '?')[0].toUpperCase())}</div>
+         <div><b>${esc(u.displayName)}</b><div class="muted" style="font-size:14px">@${esc(u.username)}</div></div></div>`).join('');
+      if (videos.length) html += `<div class="section-title">Видео</div><div class="grid" id="dVideos">${gridHtml(videos)}</div>`;
+      box.innerHTML = html || '<p class="muted" style="text-align:center;padding:30px">Ничего не найдено</p>';
+      gridList = videos;
+    } catch (err) { box.innerHTML = `<p class="error">${esc(err.message)}</p>`; }
+  }
+  $('dResults').addEventListener('click', (e) => {
+    const tag = e.target.closest('[data-tag]'); if (tag) return openTag(tag.dataset.tag);
+    const u = e.target.closest('[data-profile]'); if (u) return openProfile(u.dataset.profile);
+    const c = e.target.closest('#dVideos .cell'); if (c) openFromGrid(gridList, +c.dataset.i);
+  });
+
+  async function openTag(tag) {
+    try {
+      const d = await api('/api/tags/' + encodeURIComponent(tag));
+      $('gridTitle').textContent = '#' + d.tag;
+      $('gridSub').textContent = `${d.count} публикаций`;
+      showGrid($('gridBox'), d.videos);
+      openPage('gridPage');
+      setNav('discover');
+    } catch (err) { toast(err.message); }
+  }
+  document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => {
+    const to = b.dataset.back;
+    if (to === 'discover') openDiscover();
+    else if (to === 'profile') openProfile();
+    else { closePages(); setNav('home'); }
+  }));
+
+  // ---------- inbox ----------
+  const NOTIF_TEXT = {
+    like: 'поставил(а) лайк вашему видео',
+    comment: 'прокомментировал(а) ваше видео',
+    follow: 'подписался(ась) на вас',
+  };
+  async function openInbox() {
+    if (!me) return needLogin();
+    openPage('inboxPage');
+    setNav('inbox');
+    const box = $('notifBox');
+    box.innerHTML = '<p class="muted" style="padding:30px;text-align:center">Загрузка…</p>';
+    try {
+      const { notifications } = await api('/api/notifications');
+      box.innerHTML = notifications.length
+        ? notifications.map((n) => `
+          <div class="notif ${n.read ? '' : 'unread'}" data-nid="${n.id}" data-video="${n.videoId || ''}" data-user="${esc(n.actor?.username || '')}">
+            <div class="mini">${esc((n.actor?.displayName || '?')[0].toUpperCase())}</div>
+            <div class="txt"><b>${esc(n.actor?.displayName || 'Пользователь')}</b> ${NOTIF_TEXT[n.type] || 'новое событие'}
+              <small>${timeAgo(n.createdAt)}</small></div>
+          </div>`).join('')
+        : '<p class="muted" style="padding:40px 0;text-align:center">Уведомлений пока нет</p>';
+      $('inboxDot').style.display = 'none';
+    } catch (err) { box.innerHTML = `<p class="error">${esc(err.message)}</p>`; }
+  }
+  $('notifBox').addEventListener('click', async (e) => {
+    const n = e.target.closest('.notif'); if (!n) return;
+    if (n.dataset.video) {
+      try {
+        const { video } = await api('/api/videos/' + n.dataset.video);
+        openFromGrid([video], 0);
+      } catch (err) { toast(err.message); }
+    } else if (n.dataset.user) openProfile(n.dataset.user);
+  });
+  $('readAll').onclick = async () => {
+    try { await api('/api/notifications/read', { method: 'POST' }); toast('Все прочитано'); openInbox(); }
+    catch (err) { toast(err.message); }
+  };
+  async function refreshInboxDot() {
+    if (!me) { $('inboxDot').style.display = 'none'; return; }
+    try {
+      const { unread } = await api('/api/notifications');
+      $('inboxDot').style.display = unread > 0 ? 'block' : 'none';
+    } catch {}
+  }
+
+  // ---------- profile ----------
+  async function openProfile(username, tab = 'videos') {
+    if (!username && !me) {
+      $('pTitle').textContent = 'Профиль';
+      $('pAvatar').textContent = '?';
+      $('pName').textContent = 'Гость';
+      $('pUser').textContent = '';
+      $('pBio').textContent = 'Войдите, чтобы видеть свой профиль, загружать видео, ставить лайки и подписываться.';
+      ['pVideos', 'pFollowers', 'pFollowing', 'pLikes'].forEach((id) => $(id).textContent = '0');
+      $('gearBtn').style.display = 'none';
+      $('pAction').innerHTML = '<button class="btn sm" id="guestLogin" style="margin-top:14px;min-width:220px">Войти или зарегистрироваться</button>';
+      $('pTabs').innerHTML = '';
+      $('pGrid').innerHTML = '';
+      gridList = [];
+      openPage('profilePage');
+      setNav('profile');
+      $('guestLogin').onclick = () => needLogin();
+      return;
+    }
+    if (!username) username = me.username;
+    try {
+      const d = await api('/api/users/' + encodeURIComponent(username) + '?tab=' + tab);
+      profileName = d.user.username;
+      profileTab = d.tab;
+      $('pTitle').textContent = d.isMe ? 'Мой профиль' : '@' + d.user.username;
       $('pAvatar').textContent = (d.user.displayName[0] || '?').toUpperCase();
       $('pName').textContent = d.user.displayName;
       $('pUser').textContent = '@' + d.user.username;
@@ -590,45 +943,51 @@
       $('pFollowers').textContent = d.stats.followers;
       $('pFollowing').textContent = d.stats.following;
       $('pLikes').textContent = d.stats.likes;
-      $('gearBtn').style.visibility = d.isMe ? 'visible' : 'hidden';
+      $('gearBtn').style.display = d.isMe ? 'flex' : 'none';
       $('pAction').innerHTML = !d.isMe && me
-        ? `<button class="btn small" id="pFollowBtn" style="margin-top:12px">${d.following ? 'Отписаться' : 'Подписаться'}</button>` : '';
+        ? `<button class="btn sm" id="pFollowBtn" style="margin-top:10px;min-width:160px">${d.following ? 'Вы подписаны' : 'Подписаться'}</button>` : '';
       const fb = $('pFollowBtn');
       if (fb) fb.onclick = async () => {
-        try { await api(`/api/users/${d.user.id}/follow`, { method: 'POST' }); openProfile(d.user.username); }
+        try { await api(`/api/users/${d.user.id}/follow`, { method: 'POST' }); openProfile(d.user.username, profileTab); }
         catch (err) { toast(err.message); }
       };
-      $('pGrid').innerHTML = d.videos.map((v) =>
-        `<div class="cell" data-id="${v.id}"><video src="${v.url}" muted preload="metadata"></video></div>`).join('')
-        || '<p class="muted" style="grid-column:1/-1;text-align:center;padding:30px">Видео пока нет</p>';
-      $('pGrid').querySelectorAll('.cell').forEach((c) => c.onclick = () => {
-        closePages(); setNav('home'); setTab('fy');
-        renderFeed().then(() => {
-          const el = $('feed').querySelector(`.slide[data-id="${c.dataset.id}"]`);
-          if (el) el.scrollIntoView();
-        });
-      });
+      $('pTabs').innerHTML = [
+        ['videos', 'Видео'],
+        ...(d.isMe ? [['liked', 'Понравилось'], ['saved', 'Сохранено']] : []),
+      ].map(([k, label]) => `<button data-ptab="${k}" class="${k === profileTab ? 'on' : ''}">${label}</button>`).join('');
+      showGrid($('pGrid'), d.videos);
       openPage('profilePage');
       setNav('profile');
     } catch (err) { toast(err.message); }
   }
+  $('pTabs').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-ptab]'); if (b) openProfile(profileName, b.dataset.ptab);
+  });
   $('gearBtn').onclick = () => openSettings();
 
   // ---------- upload ----------
+  function renderHashPreview() {
+    const tags = [...new Set(($('upCaption').value.match(/#[\p{L}\p{N}_]+/gu) || []).map((t) => t.toLowerCase()))];
+    $('hashPrev').innerHTML = tags.map((t) => `<span>${esc(t)}</span>`).join('');
+  }
+  $('upCaption').addEventListener('input', renderHashPreview);
+
   $('upBtn').onclick = () => {
-    if (!me) return showScreen('auth');
+    if (!me) return needLogin();
     const file = $('upFile').files[0];
     $('upErr').textContent = '';
     if (!file) return ($('upErr').textContent = 'Выберите видео');
     if (!['video/mp4', 'video/webm', 'video/quicktime'].includes(file.type)) return ($('upErr').textContent = 'Формат: mp4, webm или mov');
-    if (file.size > 50 * 1024 * 1024) return ($('upErr').textContent = 'Файл больше 50 МБ');
+    if (file.size > MAX_MB * 1024 * 1024) return ($('upErr').textContent = `Файл больше ${MAX_MB} МБ`);
 
     const bar = $('upBar');
     bar.style.display = 'block';
     bar.firstElementChild.style.width = '0';
     $('upBtn').disabled = true;
+    $('upCancel').style.display = 'flex';
 
     const xhr = new XMLHttpRequest();
+    uploadXhr = xhr;
     xhr.open('POST', '/api/videos');
     xhr.setRequestHeader('Authorization', 'Bearer ' + localStorage.getItem(KEY_TOKEN));
     xhr.setRequestHeader('Content-Type', file.type);
@@ -636,26 +995,34 @@
     xhr.upload.onprogress = (ev) => {
       if (ev.lengthComputable) bar.firstElementChild.style.width = (ev.loaded / ev.total * 100) + '%';
     };
-    xhr.onload = () => {
+    const reset = () => {
+      uploadXhr = null;
       $('upBtn').disabled = false;
+      $('upCancel').style.display = 'none';
       bar.style.display = 'none';
+    };
+    xhr.onload = () => {
+      reset();
       let data = {};
       try { data = JSON.parse(xhr.responseText); } catch {}
       if (xhr.status === 201) {
-        $('upFile').value = ''; $('upCaption').value = '';
+        $('upFile').value = ''; $('upCaption').value = ''; renderHashPreview();
         toast('Видео опубликовано');
-        closePages(); setNav('home'); setTab('fy'); renderFeed();
+        setTab('fy');
+        closePages(); setNav('home'); loadFeed();
       } else {
         $('upErr').textContent = data.error || 'Ошибка загрузки';
       }
     };
-    xhr.onerror = () => { $('upBtn').disabled = false; bar.style.display = 'none'; $('upErr').textContent = 'Нет соединения с сервером'; };
+    xhr.onabort = () => { reset(); $('upErr').textContent = 'Загрузка отменена'; };
+    xhr.onerror = () => { reset(); $('upErr').textContent = 'Нет соединения с сервером'; };
     xhr.send(file);
   };
+  $('upCancel').onclick = () => { if (uploadXhr) uploadXhr.abort(); };
 
   // ---------- settings ----------
   function openSettings() {
-    if (!me) return showScreen('auth');
+    if (!me) return needLogin();
     $('sName').value = me.displayName;
     $('sUser').value = me.username;
     $('sBio').value = me.bio || '';
@@ -663,7 +1030,6 @@
     $('sNotif').checked = localStorage.getItem(KEY_NOTIF) !== 'off';
     $('sErr').textContent = ''; $('pwErr').textContent = '';
     $('pwCur').value = ''; $('pwNew').value = '';
-    offlineCount().then((n) => { $('offlineInfo').textContent = n ? `${n} видео` : 'Нет'; });
     openPage('settingsPage');
   }
   $('saveProfile').onclick = async () => {
@@ -671,15 +1037,13 @@
     try {
       const r = await api('/api/me', { method: 'PUT', json: {
         displayName: $('sName').value, username: $('sUser').value, bio: $('sBio').value } });
-      me = r.user;
-      toast('Профиль сохранён');
+      me = r.user; toast('Профиль сохранён');
     } catch (err) { $('sErr').textContent = err.message; }
   };
   $('sPrivate').onchange = async (e) => {
     try {
       const r = await api('/api/me', { method: 'PUT', json: { privateAccount: e.target.checked } });
-      me = r.user;
-      toast(e.target.checked ? 'Аккаунт закрыт' : 'Аккаунт открыт');
+      me = r.user; toast(e.target.checked ? 'Аккаунт закрыт' : 'Аккаунт открыт');
     } catch (err) { toast(err.message); e.target.checked = !e.target.checked; }
   };
   $('sNotif').onchange = (e) => {
@@ -694,89 +1058,55 @@
       toast('Пароль изменён');
     } catch (err) { $('pwErr').textContent = err.message; }
   };
-  $('clearCache').onclick = () => { toast('Кэш очищен'); setTimeout(() => location.reload(), 600); };
-  $('clearVideos').onclick = async () => {
-    if ('caches' in window) await caches.delete(VCACHE);
-    $('offlineInfo').textContent = 'Нет';
-    toast('Офлайн-видео удалены');
+  $('clearCache').onclick = () => { localStorage.removeItem(KEY_HIST); toast('Кэш очищен'); setTimeout(() => location.reload(), 600); };
+  $('resetIntro').onclick = () => {
+    localStorage.removeItem(KEY_CONSENT);
+    $('agree').checked = false; $('acceptBtn').disabled = true;
+    showScreen('welcome');
   };
-  $('resetIntro').onclick = () => { localStorage.removeItem(KEY_CONSENT); toast('Приветствие будет показано при следующем запуске'); };
   $('logoutBtn').onclick = async () => {
     await api('/api/logout', { method: 'POST' }).catch(() => {});
     forceLogout();
   };
-  document.querySelector('[data-back]').onclick = () => openProfile();
 
   // ---------- navigation ----------
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-go]');
     if (!b) return;
     const go = b.dataset.go;
-    if (!me) return showScreen('auth');
-    setNav(go);
-    if (go === 'home') { closePages(); setTab('fy'); showScreen('home'); renderFeed(); }
-    if (go === 'upload') openPage('uploadPage');
-    if (go === 'profile') openProfile();
+    if (go === 'home') { closePages(); setNav('home'); setTab(feedTab); loadFeed(); return; }
+    if (go === 'discover') return openDiscover();
+    if (go === 'upload') { if (!me) return needLogin(); setNav('upload'); return openPage('uploadPage'); }
+    if (go === 'inbox') return openInbox();
+    if (go === 'profile') return openProfile();
   });
 
   function forceLogout() {
     localStorage.removeItem(KEY_TOKEN);
-    localStorage.removeItem(KEY_USER);
     me = null;
     closePages();
     closeSheet('sheet'); closeSheet('legal');
-    $('feed').innerHTML = '';
+    feed().innerHTML = '';
+    $('inboxDot').style.display = 'none';
     setAuthMode('login');
     showScreen('auth');
   }
 
-  // ---------- offline videos ----------
-  async function isSaved(url) {
-    if (!('caches' in window)) return false;
-    return !!(await caches.match(url, { ignoreVary: true }));
-  }
-  async function refreshSavedIcon(el, url) {
-    const b = el.querySelector('[data-act="save"]');
-    if (b) b.querySelector('.ic').textContent = (await isSaved(url)) ? '✓' : '⬇';
-  }
-  async function saveVideo(v, el) {
-    if (!('caches' in window)) return toast('Браузер не поддерживает офлайн');
-    if (await isSaved(v.url)) {
-      await (await caches.open(VCACHE)).delete(v.url);
-      toast('Удалено из офлайн');
-    } else {
-      toast('Сохраняем…');
-      try {
-        const r = await fetch(v.url);
-        if (!r.ok) throw new Error('bad');
-        await (await caches.open(VCACHE)).put(v.url, r);
-        toast('Доступно офлайн');
-      } catch { toast('Не удалось сохранить: нет сети'); }
-    }
-    refreshSavedIcon(el, v.url);
-  }
-  async function offlineCount() {
-    if (!('caches' in window)) return 0;
-    return (await (await caches.open(VCACHE)).keys()).length;
-  }
-
-  function updateOnline() { $('offline').classList.toggle('show', !navigator.onLine); }
-  window.addEventListener('online', () => { updateOnline(); toast('Связь восстановлена'); if (me) renderFeed(); });
-  window.addEventListener('offline', updateOnline);
-  updateOnline();
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
-
   // ---------- start ----------
   function startApp() {
-    localStorage.setItem(KEY_USER, JSON.stringify(me));
     closePages();
-    showScreen('home');
     setTab('fy');
     setNav('home');
-    renderFeed();
+    showScreen('home');
+    loadFeed();
+    refreshInboxDot();
+    clearInterval(window._tbPoll);
+    window._tbPoll = setInterval(() => { if (me) refreshInboxDot(); }, 30000);
+    // deep link from a shared link: /?v=ID
+    const v = new URLSearchParams(location.search).get('v');
+    if (v) api('/api/videos/' + v).then(({ video }) => renderSlides([video], video.id)).catch(() => {});
   }
 
-  // Order: welcome -> terms (once per consent version) -> auth -> app
   async function boot() {
     if (localStorage.getItem(KEY_CONSENT) !== CONSENT_VERSION) {
       $('agree').checked = false;
@@ -785,17 +1115,9 @@
     }
     if (localStorage.getItem(KEY_TOKEN)) {
       try { me = (await api('/api/me')).user; return startApp(); }
-      catch (err) {
-        if (err.status === 401) { localStorage.removeItem(KEY_TOKEN); localStorage.removeItem(KEY_USER); me = null; }
-        else {
-          // offline: open the app with the cached user
-          try { me = JSON.parse(localStorage.getItem(KEY_USER) || 'null'); } catch { me = null; }
-          if (me) return startApp();
-        }
-      }
+      catch { localStorage.removeItem(KEY_TOKEN); me = null; }
     }
-    setAuthMode('login');
-    showScreen('auth');
+    startApp();   // guests can browse the feed
   }
   boot();
 })();

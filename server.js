@@ -1,4 +1,4 @@
-// TikTok Black — single-file server. Requires Node.js 18+. No npm install needed.
+// TikTok Black — single-file server. Node.js 18+, no npm packages required.
 // Run: node server.js   then open http://localhost:3000
 const http = require('http');
 const fs = require('fs');
@@ -11,15 +11,14 @@ const DATA_FILE = path.join(DIR, 'data.json');
 const UPLOADS = path.join(DIR, 'uploads');
 const PAGE = path.join(DIR, 'tiktok-black.html');
 const MAX_VIDEO = 50 * 1024 * 1024;
+const MAX_NOTIFS = 300;
 const VIDEO_TYPES = { 'video/mp4': '.mp4', 'video/webm': '.webm', 'video/quicktime': '.mov' };
 const MEDIA_TYPES = { '.mp4': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/quicktime' };
 
 fs.mkdirSync(UPLOADS, { recursive: true });
 
-// ---------- storage (JSON file, written atomically) ----------
-let db = fs.existsSync(DATA_FILE)
-  ? JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'))
-  : { users: [], videos: [], likes: [], comments: [], follows: [], sessions: [] };
+const EMPTY = { users: [], videos: [], likes: [], saves: [], comments: [], follows: [], notifications: [], sessions: [] };
+const db = fs.existsSync(DATA_FILE) ? { ...EMPTY, ...JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')) } : { ...EMPTY };
 
 function save() {
   const tmp = DATA_FILE + '.tmp';
@@ -30,8 +29,8 @@ function save() {
 // ---------- helpers ----------
 const newId = () => crypto.randomBytes(9).toString('hex');
 const hashPassword = (pw, salt) => crypto.scryptSync(pw, salt, 64).toString('hex');
-const send = (res, code, body, headers = {}) => {
-  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', ...headers });
+const send = (res, code, body) => {
+  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' });
   res.end(body === undefined ? '' : JSON.stringify(body));
 };
 const fail = (res, code, error) => send(res, code, { error });
@@ -64,24 +63,39 @@ function currentUser(req) {
   return s ? db.users.find((u) => u.id === s.userId) || null : null;
 }
 
-const publicUser = (u) => ({ id: u.id, username: u.username, displayName: u.displayName, bio: u.bio, privateAccount: !!u.privateAccount });
+const userOf = (id) => db.users.find((u) => u.id === id);
+const pub = (u) => ({ id: u.id, username: u.username, displayName: u.displayName, bio: u.bio, privateAccount: !!u.privateAccount });
+const tagsOf = (caption) => [...new Set((caption.match(/#[\p{L}\p{N}_]+/gu) || []).map((t) => t.slice(1).toLowerCase()))];
 
 function videoView(v, me) {
-  const author = db.users.find((u) => u.id === v.userId);
+  const author = userOf(v.userId);
   return {
     id: v.id,
     caption: v.caption,
+    tags: tagsOf(v.caption),
     url: '/media/' + v.file,
+    views: v.views || 0,
     createdAt: v.createdAt,
-    author: author ? publicUser(author) : null,
+    author: author ? pub(author) : null,
     likeCount: db.likes.filter((l) => l.videoId === v.id).length,
     commentCount: db.comments.filter((c) => c.videoId === v.id).length,
     liked: !!me && db.likes.some((l) => l.videoId === v.id && l.userId === me.id),
+    saved: !!me && db.saves.some((s) => s.videoId === v.id && s.userId === me.id),
     following: !!me && !!author && db.follows.some((f) => f.followerId === me.id && f.followingId === author.id),
+    mine: !!me && !!author && author.id === me.id,
   };
 }
 
-// ---------- media (supports Range requests so video can seek) ----------
+function notify(userId, type, actor, videoId) {
+  if (userId === actor.id) return;
+  db.notifications.push({ id: newId(), userId, type, actorId: actor.id, videoId: videoId || null, createdAt: Date.now(), read: false });
+  const mine = db.notifications.filter((n) => n.userId === userId);
+  if (mine.length > MAX_NOTIFS) {
+    const drop = new Set(mine.slice(0, mine.length - MAX_NOTIFS).map((n) => n.id));
+    db.notifications = db.notifications.filter((n) => !drop.has(n.id));
+  }
+}
+
 function serveMedia(req, res, name) {
   const file = path.join(UPLOADS, path.basename(name));
   fs.stat(file, (err, stat) => {
@@ -111,8 +125,9 @@ async function api(req, res, url) {
   const me = currentUser(req);
   const p = url.pathname;
   const m = req.method;
+  let mm;
 
-  // Auth
+  // ----- auth -----
   if (p === '/api/register' && m === 'POST') {
     const b = await readJson(req);
     const username = String(b.username || '').trim().toLowerCase();
@@ -133,7 +148,7 @@ async function api(req, res, url) {
     const token = crypto.randomBytes(32).toString('hex');
     db.sessions.push({ token, userId: user.id, createdAt: Date.now() });
     save();
-    return send(res, 201, { token, user: publicUser(user) });
+    return send(res, 201, { token, user: pub(user) });
   }
 
   if (p === '/api/login' && m === 'POST') {
@@ -146,19 +161,20 @@ async function api(req, res, url) {
     const token = crypto.randomBytes(32).toString('hex');
     db.sessions.push({ token, userId: user.id, createdAt: Date.now() });
     save();
-    return send(res, 200, { token, user: publicUser(user) });
+    return send(res, 200, { token, user: pub(user) });
   }
 
   if (p === '/api/logout' && m === 'POST') {
-    const h = req.headers.authorization || '';
-    db.sessions = db.sessions.filter((s) => s.token !== h.slice(7));
+    const t = (req.headers.authorization || '').slice(7);
+    db.sessions = db.sessions.filter((s) => s.token !== t);
     save();
     return send(res, 200, { ok: true });
   }
 
+  // ----- own account -----
   if (p === '/api/me' && m === 'GET') {
     if (!me) return fail(res, 401, 'Требуется вход');
-    return send(res, 200, { user: publicUser(me) });
+    return send(res, 200, { user: pub(me) });
   }
 
   if (p === '/api/me' && m === 'PUT') {
@@ -178,7 +194,7 @@ async function api(req, res, url) {
       me.username = u;
     }
     save();
-    return send(res, 200, { user: publicUser(me) });
+    return send(res, 200, { user: pub(me) });
   }
 
   if (p === '/api/me/password' && m === 'PUT') {
@@ -193,7 +209,7 @@ async function api(req, res, url) {
     return send(res, 200, { ok: true });
   }
 
-  // Feed
+  // ----- feed, search, hashtags -----
   if (p === '/api/feed' && m === 'GET') {
     const tab = url.searchParams.get('tab') || 'fy';
     let list = [...db.videos].sort((a, b) => b.createdAt - a.createdAt);
@@ -205,7 +221,30 @@ async function api(req, res, url) {
     return send(res, 200, { videos: list.slice(0, 50).map((v) => videoView(v, me)) });
   }
 
-  // Upload: raw video body, caption in X-Caption header (URI-encoded)
+  if (p === '/api/search' && m === 'GET') {
+    const raw = (url.searchParams.get('q') || '').trim().toLowerCase();
+    const q = raw.replace(/^[@#]/, '');
+    if (!q) return send(res, 200, { users: [], videos: [], tags: [] });
+    const users = db.users.filter((u) => u.username.includes(q) || u.displayName.toLowerCase().includes(q)).slice(0, 20).map(pub);
+    const videos = db.videos
+      .filter((v) => v.caption.toLowerCase().includes(q))
+      .sort((a, b) => b.createdAt - a.createdAt).slice(0, 30).map((v) => videoView(v, me));
+    return send(res, 200, { users, videos, tags: topTags(q) });
+  }
+
+  if (p === '/api/tags/popular' && m === 'GET') {
+    return send(res, 200, { tags: topTags('') });
+  }
+
+  if ((mm = /^\/api\/tags\/([^/]+)$/.exec(p)) && m === 'GET') {
+    const tag = decodeURIComponent(mm[1]).toLowerCase().replace(/^#/, '');
+    const videos = db.videos
+      .filter((v) => tagsOf(v.caption).includes(tag))
+      .sort((a, b) => b.createdAt - a.createdAt).slice(0, 60).map((v) => videoView(v, me));
+    return send(res, 200, { tag, count: videos.length, videos });
+  }
+
+  // ----- videos -----
   if (p === '/api/videos' && m === 'POST') {
     if (!me) return fail(res, 401, 'Требуется вход');
     const type = (req.headers['content-type'] || '').split(';')[0];
@@ -218,35 +257,68 @@ async function api(req, res, url) {
     fs.writeFileSync(path.join(UPLOADS, file), buf);
     let caption = '';
     try { caption = decodeURIComponent(req.headers['x-caption'] || ''); } catch {}
-    const video = { id: newId(), userId: me.id, caption: caption.slice(0, 300), file, createdAt: Date.now() };
+    const video = { id: newId(), userId: me.id, caption: caption.slice(0, 300), file, views: 0, createdAt: Date.now() };
     db.videos.push(video);
     save();
     return send(res, 201, { video: videoView(video, me) });
   }
 
-  let mm;
+  if ((mm = /^\/api\/videos\/([^/]+)$/.exec(p))) {
+    const v = db.videos.find((x) => x.id === mm[1]);
+    if (!v) return fail(res, 404, 'Видео не найдено');
+    if (m === 'GET') return send(res, 200, { video: videoView(v, me) });
+    if (m === 'DELETE') {
+      if (!me) return fail(res, 401, 'Требуется вход');
+      if (v.userId !== me.id) return fail(res, 403, 'Нельзя удалить чужое видео');
+      db.videos = db.videos.filter((x) => x.id !== v.id);
+      db.likes = db.likes.filter((l) => l.videoId !== v.id);
+      db.saves = db.saves.filter((s) => s.videoId !== v.id);
+      db.comments = db.comments.filter((c) => c.videoId !== v.id);
+      db.notifications = db.notifications.filter((n) => n.videoId !== v.id);
+      fs.unlink(path.join(UPLOADS, path.basename(v.file)), () => {});
+      save();
+      return send(res, 200, { ok: true });
+    }
+  }
+
+  if ((mm = /^\/api\/videos\/([^/]+)\/view$/.exec(p)) && m === 'POST') {
+    const v = db.videos.find((x) => x.id === mm[1]);
+    if (!v) return fail(res, 404, 'Видео не найдено');
+    v.views = (v.views || 0) + 1;
+    save();
+    return send(res, 200, { views: v.views });
+  }
+
   if ((mm = /^\/api\/videos\/([^/]+)\/like$/.exec(p)) && m === 'POST') {
     if (!me) return fail(res, 401, 'Требуется вход');
-    const vid = mm[1];
-    if (!db.videos.some((v) => v.id === vid)) return fail(res, 404, 'Видео не найдено');
-    const i = db.likes.findIndex((l) => l.videoId === vid && l.userId === me.id);
-    if (i >= 0) db.likes.splice(i, 1); else db.likes.push({ videoId: vid, userId: me.id });
+    const v = db.videos.find((x) => x.id === mm[1]);
+    if (!v) return fail(res, 404, 'Видео не найдено');
+    const i = db.likes.findIndex((l) => l.videoId === v.id && l.userId === me.id);
+    if (i >= 0) db.likes.splice(i, 1);
+    else { db.likes.push({ videoId: v.id, userId: me.id }); notify(v.userId, 'like', me, v.id); }
     save();
-    return send(res, 200, {
-      liked: i < 0,
-      likeCount: db.likes.filter((l) => l.videoId === vid).length,
-    });
+    return send(res, 200, { liked: i < 0, likeCount: db.likes.filter((l) => l.videoId === v.id).length });
+  }
+
+  if ((mm = /^\/api\/videos\/([^/]+)\/save$/.exec(p)) && m === 'POST') {
+    if (!me) return fail(res, 401, 'Требуется вход');
+    const v = db.videos.find((x) => x.id === mm[1]);
+    if (!v) return fail(res, 404, 'Видео не найдено');
+    const i = db.saves.findIndex((s) => s.videoId === v.id && s.userId === me.id);
+    if (i >= 0) db.saves.splice(i, 1); else db.saves.push({ videoId: v.id, userId: me.id });
+    save();
+    return send(res, 200, { saved: i < 0 });
   }
 
   if ((mm = /^\/api\/videos\/([^/]+)\/comments$/.exec(p))) {
-    const vid = mm[1];
-    if (!db.videos.some((v) => v.id === vid)) return fail(res, 404, 'Видео не найдено');
+    const v = db.videos.find((x) => x.id === mm[1]);
+    if (!v) return fail(res, 404, 'Видео не найдено');
     if (m === 'GET') {
       const comments = db.comments
-        .filter((c) => c.videoId === vid)
+        .filter((c) => c.videoId === v.id)
         .sort((a, b) => b.createdAt - a.createdAt)
         .slice(0, 200)
-        .map((c) => ({ id: c.id, text: c.text, createdAt: c.createdAt, author: publicUser(db.users.find((u) => u.id === c.userId) || { id: '', username: 'unknown', displayName: '', bio: '' }) }));
+        .map((c) => commentView(c, me, v));
       return send(res, 200, { comments });
     }
     if (m === 'POST') {
@@ -254,20 +326,34 @@ async function api(req, res, url) {
       const b = await readJson(req);
       const text = String(b.text || '').trim();
       if (!text || text.length > 500) return fail(res, 400, 'Комментарий: от 1 до 500 символов');
-      const c = { id: newId(), videoId: vid, userId: me.id, text, createdAt: Date.now() };
+      const c = { id: newId(), videoId: v.id, userId: me.id, text, createdAt: Date.now() };
       db.comments.push(c);
+      notify(v.userId, 'comment', me, v.id);
       save();
-      return send(res, 201, { comment: { ...c, author: publicUser(me) } });
+      return send(res, 201, { comment: commentView(c, me, v) });
     }
   }
 
+  if ((mm = /^\/api\/comments\/([^/]+)$/.exec(p)) && m === 'DELETE') {
+    if (!me) return fail(res, 401, 'Требуется вход');
+    const c = db.comments.find((x) => x.id === mm[1]);
+    if (!c) return fail(res, 404, 'Комментарий не найден');
+    const v = db.videos.find((x) => x.id === c.videoId);
+    if (c.userId !== me.id && !(v && v.userId === me.id)) return fail(res, 403, 'Нельзя удалить этот комментарий');
+    db.comments = db.comments.filter((x) => x.id !== c.id);
+    save();
+    return send(res, 200, { ok: true });
+  }
+
+  // ----- users -----
   if ((mm = /^\/api\/users\/([^/]+)\/follow$/.exec(p)) && m === 'POST') {
     if (!me) return fail(res, 401, 'Требуется вход');
-    const target = db.users.find((u) => u.id === mm[1]);
+    const target = userOf(mm[1]);
     if (!target) return fail(res, 404, 'Пользователь не найден');
     if (target.id === me.id) return fail(res, 400, 'Нельзя подписаться на себя');
     const i = db.follows.findIndex((f) => f.followerId === me.id && f.followingId === target.id);
-    if (i >= 0) db.follows.splice(i, 1); else db.follows.push({ followerId: me.id, followingId: target.id });
+    if (i >= 0) db.follows.splice(i, 1);
+    else { db.follows.push({ followerId: me.id, followingId: target.id }); notify(target.id, 'follow', me, null); }
     save();
     return send(res, 200, { following: i < 0 });
   }
@@ -275,23 +361,74 @@ async function api(req, res, url) {
   if ((mm = /^\/api\/users\/([^/]+)$/.exec(p)) && m === 'GET') {
     const u = db.users.find((x) => x.username === decodeURIComponent(mm[1]).toLowerCase());
     if (!u) return fail(res, 404, 'Пользователь не найден');
-    const videos = db.videos.filter((v) => v.userId === u.id).sort((a, b) => b.createdAt - a.createdAt);
-    const totalLikes = videos.reduce((s, v) => s + db.likes.filter((l) => l.videoId === v.id).length, 0);
+    const isMe = !!me && me.id === u.id;
+    const tab = url.searchParams.get('tab') || 'videos';
+    const newest = (arr) => arr.filter(Boolean).sort((a, b) => b.createdAt - a.createdAt);
+    const mine = db.videos.filter((v) => v.userId === u.id);
+    let list;
+    if (tab === 'liked' && isMe) list = newest(db.likes.filter((l) => l.userId === u.id).map((l) => db.videos.find((v) => v.id === l.videoId)));
+    else if (tab === 'saved' && isMe) list = newest(db.saves.filter((s) => s.userId === u.id).map((s) => db.videos.find((v) => v.id === s.videoId)));
+    else list = newest(mine);
     return send(res, 200, {
-      user: publicUser(u),
-      isMe: !!me && me.id === u.id,
+      user: pub(u),
+      isMe,
+      tab: list === undefined ? 'videos' : (isMe && (tab === 'liked' || tab === 'saved') ? tab : 'videos'),
       following: !!me && db.follows.some((f) => f.followerId === me.id && f.followingId === u.id),
       stats: {
-        videos: videos.length,
+        videos: mine.length,
         followers: db.follows.filter((f) => f.followingId === u.id).length,
         following: db.follows.filter((f) => f.followerId === u.id).length,
-        likes: totalLikes,
+        likes: mine.reduce((s, v) => s + db.likes.filter((l) => l.videoId === v.id).length, 0),
       },
-      videos: videos.map((v) => videoView(v, me)),
+      videos: list.map((v) => videoView(v, me)),
     });
   }
 
+  // ----- notifications -----
+  if (p === '/api/notifications' && m === 'GET') {
+    if (!me) return fail(res, 401, 'Требуется вход');
+    const items = db.notifications
+      .filter((n) => n.userId === me.id)
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .slice(0, 100)
+      .map((n) => {
+        const actor = userOf(n.actorId);
+        const v = n.videoId ? db.videos.find((x) => x.id === n.videoId) : null;
+        return { id: n.id, type: n.type, createdAt: n.createdAt, read: n.read,
+          actor: actor ? pub(actor) : null,
+          videoId: v ? v.id : null };
+      });
+    return send(res, 200, { notifications: items, unread: db.notifications.filter((n) => n.userId === me.id && !n.read).length });
+  }
+
+  if (p === '/api/notifications/read' && m === 'POST') {
+    if (!me) return fail(res, 401, 'Требуется вход');
+    db.notifications.forEach((n) => { if (n.userId === me.id) n.read = true; });
+    save();
+    return send(res, 200, { ok: true });
+  }
+
   return fail(res, 404, 'Маршрут не найден');
+}
+
+function commentView(c, me, video) {
+  const author = userOf(c.userId);
+  return {
+    id: c.id,
+    text: c.text,
+    createdAt: c.createdAt,
+    author: author ? pub(author) : { id: '', username: 'unknown', displayName: '', bio: '' },
+    canDelete: !!me && (me.id === c.userId || me.id === video.userId),
+  };
+}
+
+// Most used hashtags, optionally filtered by a prefix
+function topTags(prefix) {
+  const count = {};
+  db.videos.forEach((v) => tagsOf(v.caption).forEach((t) => {
+    if (t.includes(prefix)) count[t] = (count[t] || 0) + 1;
+  }));
+  return Object.entries(count).sort((a, b) => b[1] - a[1]).slice(0, 20).map(([tag, n]) => ({ tag, count: n }));
 }
 
 // ---------- HTTP ----------
@@ -300,20 +437,9 @@ const server = http.createServer(async (req, res) => {
   try {
     if (url.pathname.startsWith('/api/')) return await api(req, res, url);
     if (url.pathname.startsWith('/media/') && req.method === 'GET') return serveMedia(req, res, url.pathname.slice(7));
-    const STATIC = {
-      '/manifest.json': ['manifest.json', 'application/manifest+json; charset=utf-8'],
-      '/sw.js': ['sw.js', 'text/javascript; charset=utf-8'],
-      '/icon.svg': ['icon.svg', 'image/svg+xml'],
-    };
-    if (STATIC[url.pathname]) {
-      const [file, type] = STATIC[url.pathname];
-      res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache' });
-      return res.end(fs.readFileSync(path.join(DIR, file)));
-    }
     if (url.pathname === '/' || url.pathname === '/index.html') {
-      const html = fs.readFileSync(PAGE);
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      return res.end(html);
+      return res.end(fs.readFileSync(PAGE));
     }
     fail(res, 404, 'Не найдено');
   } catch (err) {
